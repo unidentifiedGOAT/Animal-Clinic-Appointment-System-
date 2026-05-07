@@ -1,0 +1,373 @@
+
+import java.util.ArrayList;
+import java.util.Scanner;
+import java.time.LocalDate;
+import java.time.LocalTime;
+import java.time.LocalDateTime;
+import java.time.format.DateTimeFormatter;
+import java.time.format.DateTimeParseException;
+
+
+public class AnimalClinicAppointmentSystem {
+
+
+    static class Appointment {
+        String ownerName, petName, petType, date, time;
+
+
+        Appointment(String ownerName, String petName, String petType, String date, String time) {
+            this.ownerName = ownerName;
+            this.petName = petName;
+            this.petType = petType;
+            this.date = date;
+            this.time = time;
+        }
+
+
+        void display(int index) {
+            System.out.println("\nAppointment #" + index);
+            System.out.println("Owner Name : " + ownerName);
+            System.out.println("Pet Name   : " + petName);
+            System.out.println("Pet Type   : " + petType);
+            System.out.println("Date       : " + date);
+            System.out.println("Time       : " + time);
+        }
+    }
+
+
+    static ArrayList<Appointment> appointments = new ArrayList<>();
+    static Scanner sc = new Scanner(System.in);
+
+
+    public static void main(String[] args) {
+        int choice;
+
+
+        do {
+            showMenu();
+            choice = getIntInput();
+
+
+            switch (choice) {
+                case 1 -> addAppointment();
+                case 2 -> viewAppointments();
+                case 3 -> updateAppointment();
+                case 4 -> cancelAppointment();
+                case 5 -> System.out.println("Thank you for using the system!");
+                default -> System.out.println("Invalid choice. Try again.");
+            }
+
+
+        } while (choice != 5);
+    }
+
+
+    static void showMenu() {
+        System.out.println("\n==================================");
+        System.out.println(" Animal Clinic Appointment System ");
+        System.out.println("==================================");
+        System.out.println("1. Book Appointment");
+        System.out.println("2. View Appointments");
+        System.out.println("3. Update Appointment");
+        System.out.println("4. Cancel Appointment");
+        System.out.println("5. Exit");
+        System.out.print("Enter your choice: ");
+    }
+
+
+    static int getIntInput() {
+        while (!sc.hasNextInt()) {
+            System.out.print("Invalid input. Enter a number: ");
+            sc.next();
+        }
+        int num = sc.nextInt();
+        sc.nextLine();
+        return num;
+    }
+
+
+    // pet type validation1
+    static String getValidPetType() {
+        String[] validTypes = {"dog", "cat", "bird", "rabbit"};
+
+
+        while (true) {
+            System.out.print("Pet Type (Dog/Cat/Bird/Rabbit): ");
+            String input = sc.nextLine().trim().toLowerCase();
+
+
+            for (String type : validTypes) {
+                if (input.equals(type)) {
+                    return input.substring(0, 1).toUpperCase() + input.substring(1);
+                }
+            }
+
+
+            System.out.println("Invalid pet type. Please choose only from the list.");
+        }
+    }
+
+
+    // date validation
+    static String getValidDate() {
+        DateTimeFormatter formatter = DateTimeFormatter.ofPattern("MM/dd/yyyy");
+
+
+        while (true) {
+            System.out.print("Date (MM/DD/YYYY): ");
+            String input = sc.nextLine().trim();
+
+
+            try {
+                LocalDate date = LocalDate.parse(input, formatter);
+
+
+                if (date.isBefore(LocalDate.now())) {
+                    System.out.println("Invalid. Cannot select past date.");
+                } else {
+                    return input;
+                }
+
+
+            } catch (DateTimeParseException e) {
+                System.out.println("Invalid format. Use MM/DD/YYYY.");
+            }
+        }
+    }
+
+
+    // time validation
+    static String getValidTime(String selectedDate) {
+        DateTimeFormatter timeFormatter = DateTimeFormatter.ofPattern("HH:mm");
+        DateTimeFormatter dateFormatter = DateTimeFormatter.ofPattern("MM/dd/yyyy");
+
+
+        while (true) {
+            System.out.print("Time (HH:MM - 24hr format): ");
+            String input = sc.nextLine().trim();
+
+
+            try {
+                LocalTime time = LocalTime.parse(input, timeFormatter);
+                LocalDate date = LocalDate.parse(selectedDate, dateFormatter);
+
+
+                LocalDateTime selectedDateTime = LocalDateTime.of(date, time);
+
+
+                if (!selectedDateTime.isAfter(LocalDateTime.now())) {
+                    System.out.println("Invalid. Time must be in the future.");
+                    continue;
+                }
+
+
+                // Clinic hours: 08:00 - 17:00
+                LocalTime open = LocalTime.of(8, 0);
+                LocalTime close = LocalTime.of(17, 0);
+
+
+                if (time.isBefore(open) || !time.isBefore(close)) {
+                    System.out.println("Invalid. Clinic hours are 08:00 to 16:30 only.");
+                    continue;
+                }
+
+
+                // 30-minute interval rule
+                if (!(time.getMinute() == 0 || time.getMinute() == 30)) {
+                    System.out.println("Invalid. Use 30-minute intervals only (e.g., 09:00, 09:30).");
+                    continue;
+                }
+
+
+                return input;
+
+
+            } catch (DateTimeParseException e) {
+                System.out.println("Invalid time format. Use HH:MM.");
+            }
+        }
+    }
+
+
+    // duplicate slot check
+    static boolean isDuplicate(String date, String time) {
+        for (Appointment appt : appointments) {
+            if (appt.date.equals(date) && appt.time.equals(time)) {
+                return true;
+            }
+        }
+        return false;
+    }
+
+
+    // book appointment
+    static void addAppointment() {
+        String owner, pet, type;
+
+
+        System.out.println("\n--- Enter Details ---");
+
+
+        System.out.print("Owner Name: ");
+        owner = sc.nextLine().trim();
+
+
+        System.out.print("Pet Name: ");
+        pet = sc.nextLine().trim();
+
+
+        type = getValidPetType();
+
+
+        if (owner.isEmpty() || pet.isEmpty()) {
+            System.out.println("All fields are required.");
+            return;
+        }
+
+
+        String date, time;
+
+
+        while (true) {
+            System.out.println("\n--- Schedule Appointment ---");
+
+
+            date = getValidDate();
+            time = getValidTime(date);
+
+
+            if (isDuplicate(date, time)) {
+                System.out.println("Slot already taken. Please select another time.");
+            } else {
+                break;
+            }
+        }
+
+
+        appointments.add(new Appointment(owner, pet, type, date, time));
+        System.out.println("Appointment booked successfully!");
+    }
+
+
+    // view appointment
+    static void viewAppointments() {
+        if (appointments.isEmpty()) {
+            System.out.println("\nNo appointments found.");
+            return;
+        }
+
+
+        for (int i = 0; i < appointments.size(); i++) {
+            appointments.get(i).display(i + 1);
+        }
+    }
+
+
+    // update appointment
+    static void updateAppointment() {
+        viewAppointments();
+        if (appointments.isEmpty()) return;
+
+
+        System.out.print("\nEnter appointment number: ");
+        int index = getIntInput();
+
+
+        if (index < 1 || index > appointments.size()) {
+            System.out.println("Invalid selection.");
+            return;
+        }
+
+
+        Appointment appt = appointments.get(index - 1);
+
+
+        System.out.println("\n--- Update ---");
+
+
+        System.out.print("Owner (" + appt.ownerName + "): ");
+        String owner = sc.nextLine().trim();
+
+
+        System.out.print("Pet (" + appt.petName + "): ");
+        String pet = sc.nextLine().trim();
+
+
+        System.out.print("Change pet type? (y/n): ");
+        String changeType = sc.nextLine();
+        String type = "";
+
+
+        if (changeType.equalsIgnoreCase("y")) {
+            type = getValidPetType();
+        }
+
+
+        System.out.print("Change date/time? (y/n): ");
+        String changeDT = sc.nextLine();
+
+
+        if (changeDT.equalsIgnoreCase("y")) {
+            String date, time;
+
+
+            while (true) {
+                date = getValidDate();
+                time = getValidTime(date);
+
+
+                if (isDuplicate(date, time)) {
+                    System.out.println("Slot already taken. Please select another time.");
+                } else {
+                    appt.date = date;
+                    appt.time = time;
+                    break;
+                }
+            }
+        }
+
+
+        if (!owner.isEmpty()) appt.ownerName = owner;
+        if (!pet.isEmpty()) appt.petName = pet;
+        if (!type.isEmpty()) appt.petType = type;
+
+
+        System.out.println("Appointment updated successfully!");
+    }
+
+
+    // cancel appointmemt
+    static void cancelAppointment() {
+        viewAppointments();
+        if (appointments.isEmpty()) return;
+
+
+        System.out.print("\nEnter appointment number: ");
+        int index = getIntInput();
+
+
+        if (index < 1 || index > appointments.size()) {
+            System.out.println("Invalid selection.");
+            return;
+        }
+
+
+        Appointment appt = appointments.get(index - 1);
+
+
+        System.out.println("\n--- Selected Appointment ---");
+        appt.display(index);
+
+
+        System.out.print("\nConfirm cancellation? (y/n): ");
+        String confirm = sc.nextLine();
+
+
+        if (confirm.equalsIgnoreCase("y")) {
+            appointments.remove(index - 1);
+            System.out.println("Appointment cancelled successfully!");
+        } else {
+            System.out.println("Cancellation aborted.");
+        }
+    }
+}
